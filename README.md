@@ -31,10 +31,11 @@ Create, organize, and share beautiful timelines. Momenta is a Laravel monolith u
 - SQLite PDO support and these PHP extensions:
   `sqlite3`, `pdo_sqlite`, `mbstring`, `openssl`, `tokenizer`, `xml`, `ctype`, `fileinfo`, and `curl`
 - A modern browser
+- Node.js 18+ and npm (optional; only needed to rebuild frontend assets)
 
-No Node.js, database server, Docker, or frontend build step is required.
+No database server or Docker is required. Prebuilt CSS is committed, so Node.js is not required at runtime or for deployment.
 
-The UI loads Tailwind CSS, Alpine.js, and Google Fonts from CDNs, so a browser needs internet access for those assets.
+The application serves committed CSS and JavaScript assets locally.
 
 ## Local setup
 
@@ -89,6 +90,7 @@ APP_ENV=production
 APP_KEY=<generate-a-unique-32-byte-key>
 APP_DEBUG=false
 APP_URL=https://your-domain.example
+SESSION_SECURE_COOKIE=true
 
 DB_CONNECTION=sqlite
 DB_DATABASE=/absolute/path/to/database/database.sqlite
@@ -119,9 +121,18 @@ php artisan migrate --force
 
 The web process needs write access to `storage/` and `bootstrap/cache/`. Back up the SQLite database and `storage/` before and after migrations. Serve the application over HTTPS, rotate the application key only during a planned migration, and monitor `storage/logs/laravel.log`.
 
+For local asset rebuilding, install Node.js and run:
+
+```sh
+npm install
+npm run build
+```
+
+Commit `public/css/app.css` so production deployments do not need Node.js. Set `SESSION_SECURE_COOKIE=true` whenever the application is served over HTTPS; the default in `.env.example` remains `false` for local HTTP development.
+
 ## CDN and offline use
 
-Tailwind CSS, Alpine.js, and Google Fonts are loaded from CDNs. For an offline or fully self-hosted deployment, replace them with locally built and served assets.
+Tailwind CSS is now generated locally. Alpine.js and Google Fonts remain loaded from CDNs; a fully offline deployment should replace those resources as well.
 
 ## Troubleshooting
 

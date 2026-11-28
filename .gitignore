@@ -1,5 +1,6 @@
 /vendor
 /node_modules
+*.log
 /public/build
 /public/hot
 /bootstrap/cache/*.php
@@ -16,9 +17,13 @@
 /storage/logs/*
 /storage/logs/.gitkeep
 /.env
+/.env.*
+!/.env.example
 /.phpunit.cache
 /.phpunit.result.cache
 /database/database.sqlite
+*.sqlite
+*.sqlite-*
 /Homestead.json
 /Homestead.yaml
 /auth.json

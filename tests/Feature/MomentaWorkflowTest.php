@@ -6,11 +6,87 @@ use App\Models\Timeline;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\DB;
 use Tests\TestCase;
 
 class MomentaWorkflowTest extends TestCase
 {
     use RefreshDatabase;
+
+    public function test_timeline_title_updates_keep_the_existing_slug(): void
+    {
+        $user = User::factory()->create();
+        $timeline = $user->timelines()->create([
+            'title' => 'Original title',
+            'slug' => 'original-title',
+            'type' => 'personal',
+            'visibility' => 'private',
+        ]);
+
+        $this->actingAs($user)->put(route('timelines.update', $timeline), [
+            'title' => 'Renamed title',
+            'type' => 'project',
+            'visibility' => 'public',
+        ]);
+
+        $this->assertSame('original-title', $timeline->refresh()->slug);
+        $this->assertSame('Renamed title', $timeline->title);
+    }
+
+    public function test_registration_and_login_normalize_username_and_email_case(): void
+    {
+        $this->post(route('register.store'), [
+            'name' => 'Case User',
+            'username' => 'CaseUser',
+            'email' => 'Case@Example.test',
+            'password' => 'correct-horse-battery',
+            'password_confirmation' => 'correct-horse-battery',
+        ]);
+
+        $user = User::where('email', 'case@example.test')->firstOrFail();
+        $this->assertSame('caseuser', $user->username);
+
+        $this->post(route('logout'));
+        $this->post(route('login.store'), [
+            'login' => 'CASE@EXAMPLE.TEST',
+            'password' => 'correct-horse-battery',
+        ])->assertRedirect(route('dashboard'));
+        $this->assertAuthenticatedAs($user);
+
+        $this->post(route('logout'));
+        $this->post(route('login.store'), [
+            'login' => 'CASEUSER',
+            'password' => 'correct-horse-battery',
+        ]);
+        $this->assertAuthenticatedAs($user);
+
+        $this->post(route('logout'));
+        $this->post(route('register.store'), [
+            'name' => 'Duplicate',
+            'username' => 'caseuser',
+            'email' => 'duplicate@example.test',
+            'password' => 'correct-horse-battery',
+            'password_confirmation' => 'correct-horse-battery',
+        ])->assertSessionHasErrors('username');
+    }
+
+    public function test_database_identity_uniqueness_is_case_insensitive(): void
+    {
+        User::factory()->create([
+            'username' => 'same-name',
+            'email' => 'same@example.test',
+        ]);
+
+        $this->expectException(\Illuminate\Database\QueryException::class);
+        DB::table('users')->insert([
+            'name' => 'Duplicate',
+            'username' => 'SAME-NAME',
+            'email' => 'other@example.test',
+            'password' => Hash::make('password'),
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+    }
 
     public function test_a_user_can_register_log_in_and_log_out(): void
     {

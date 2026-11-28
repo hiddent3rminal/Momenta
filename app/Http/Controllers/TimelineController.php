@@ -9,6 +9,7 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 use Illuminate\View\View;
+use Illuminate\Database\QueryException;
 
 class TimelineController extends Controller
 {
@@ -20,8 +21,25 @@ class TimelineController extends Controller
     public function store(Request $request): RedirectResponse
     {
         $validated = $request->validate($this->rules());
-        $slug = $this->uniqueSlug($request->user(), $validated['title']);
-        $timeline = $request->user()->timelines()->create([...$validated, 'slug' => $slug]);
+        $timeline = null;
+
+        for ($attempt = 0; $attempt < 3 && $timeline === null; $attempt++) {
+            $slug = $this->uniqueSlug($request->user(), $validated['title']);
+
+            try {
+                $timeline = $request->user()->timelines()->create([...$validated, 'slug' => $slug]);
+            } catch (QueryException $exception) {
+                if (! in_array($exception->errorInfo[0] ?? null, ['23000', '23505'], true)) {
+                    throw $exception;
+                }
+            }
+        }
+
+        if ($timeline === null) {
+            throw \Illuminate\Validation\ValidationException::withMessages([
+                'title' => 'A timeline could not be created with this title. Please try again.',
+            ]);
+        }
 
         return redirect()->route('timelines.show', $timeline)->with('status', 'Your timeline is ready.');
     }
@@ -44,10 +62,7 @@ class TimelineController extends Controller
     {
         $timeline = $request->user()->timelines()->findOrFail($timeline);
         $validated = $request->validate($this->rules());
-        $timeline->update([
-            ...$validated,
-            'slug' => $this->uniqueSlug($request->user(), $validated['title'], $timeline),
-        ]);
+        $timeline->update($validated);
 
         return redirect()->route('timelines.show', $timeline)->with('status', 'Timeline updated.');
     }

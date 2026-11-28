@@ -31,6 +31,16 @@ class User extends Authenticatable
         ];
     }
 
+    public function setUsernameAttribute(string $value): void
+    {
+        $this->attributes['username'] = strtolower(trim($value));
+    }
+
+    public function setEmailAttribute(string $value): void
+    {
+        $this->attributes['email'] = strtolower(trim($value));
+    }
+
     public function timelines(): HasMany
     {
         return $this->hasMany(Timeline::class);

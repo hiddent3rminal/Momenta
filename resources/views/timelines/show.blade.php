@@ -58,9 +58,27 @@
                 <p class="mb-1 text-xs font-semibold uppercase tracking-[.16em] text-[#718465]">Add to the story</p><h2 class="mb-5 text-2xl">Add a moment</h2>
                 <form method="POST" action="{{ route('events.store', $timeline) }}">
                     @csrf
-                    <div class="form-row"><label class="label" for="event-title">Event title</label><input class="field" id="event-title" name="title" value="{{ old('title') }}" maxlength="160" required>@error('title')<p class="error">{{ $message }}</p>@enderror</div>
-                    <div class="form-row"><label class="label" for="event-date">Date</label><input class="field" id="event-date" name="event_date" type="date" value="{{ old('event_date') }}" required>@error('event_date')<p class="error">{{ $message }}</p>@enderror</div>
-                    <div class="form-row"><label class="label" for="event-description">Description <span class="font-normal text-[#898b82]">(optional)</span></label><textarea class="field" id="event-description" name="description" rows="4" maxlength="2000">{{ old('description') }}</textarea>@error('description')<p class="error">{{ $message }}</p>@enderror</div>
+                    <div class="form-row">
+                        <label class="label" for="event-title">Event title</label>
+                        <input class="field" id="event-title" name="title" value="{{ old('_event_id') === null ? old('title') : '' }}" maxlength="160" required>
+                        @if (old('_event_id') === null)
+                            @error('title')<p class="error">{{ $message }}</p>@enderror
+                        @endif
+                    </div>
+                    <div class="form-row">
+                        <label class="label" for="event-date">Date</label>
+                        <input class="field" id="event-date" name="event_date" type="date" value="{{ old('_event_id') === null ? old('event_date') : '' }}" required>
+                        @if (old('_event_id') === null)
+                            @error('event_date')<p class="error">{{ $message }}</p>@enderror
+                        @endif
+                    </div>
+                    <div class="form-row">
+                        <label class="label" for="event-description">Description <span class="font-normal text-[#898b82]">(optional)</span></label>
+                        <textarea class="field" id="event-description" name="description" rows="4" maxlength="2000">{{ old('_event_id') === null ? old('description') : '' }}</textarea>
+                        @if (old('_event_id') === null)
+                            @error('description')<p class="error">{{ $message }}</p>@enderror
+                        @endif
+                    </div>
                     <button class="button button-primary w-full" type="submit">Add event <span aria-hidden="true">→</span></button>
                 </form>
             </aside>
